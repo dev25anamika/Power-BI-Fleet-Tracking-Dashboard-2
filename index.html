@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fleet Tracking Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>window.FontAwesomeConfig = { autoReplaceSvg: 'nest'};</script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+    <script src="https://code.highcharts.com/highcharts.js"></script>
+    <script src="https://code.highcharts.com/highcharts-more.js"></script>
+    <script src="https://code.highcharts.com/modules/solid-gauge.js"></script>
+    <script src="https://code.highcharts.com/modules/heatmap.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        ::-webkit-scrollbar { display: none;}
+        body { font-family: 'Inter', sans-serif; }
+        .gradient-bg { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); }
+        .card-shadow { box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06); }
+        .status-moving { background: linear-gradient(45deg, #10b981, #059669); }
+        .status-stopped { background: linear-gradient(45deg, #ef4444, #dc2626); }
+        .status-idle { background: linear-gradient(45deg, #f59e0b, #d97706); }
+        .status-offline { background: linear-gradient(45deg, #6b7280, #4b5563); }
+        .map-container { background: #f8fafc; border: 2px solid #e2e8f0; }
+    </style>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        'inter': ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        'fleet-blue': '#3b82f6',
+                        'fleet-green': '#10b981',
+                        'fleet-orange': '#f59e0b',
+                        'fleet-red': '#ef4444',
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-gray-50 font-inter">
+
+<!-- Header -->
+<header id="header" class="bg-white shadow-sm border-b border-gray-200 sticky top-0 z-50">
+    <div class="max-w-full px-6 py-4">
+        <div class="flex items-center justify-between">
+            <div class="flex items-center space-x-4">
+                <div class="flex items-center space-x-3">
+                    <div class="w-10 h-10 bg-fleet-blue rounded-lg flex items-center justify-center">
+                        <i class="fa-solid fa-truck text-white text-lg"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-xl font-bold text-gray-900">Fleet Tracking Dashboard</h1>
+                        <p class="text-sm text-gray-500">Real-time monitoring & analytics</p>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="flex items-center space-x-4">
+                <div class="flex items-center space-x-2 bg-gray-100 rounded-lg px-3 py-2">
+                    <div class="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
+                    <span class="text-sm font-medium text-gray-700">Live</span>
+                </div>
+                
+                <div class="flex items-center space-x-2">
+                    <button class="bg-fleet-blue text-white px-4 py-2 rounded-lg hover:bg-blue-600 transition-colors flex items-center space-x-2">
+                        <i class="fa-solid fa-download"></i>
+                        <span>Export</span>
+                    </button>
+                    <button class="bg-gray-100 text-gray-700 px-4 py-2 rounded-lg hover:bg-gray-200 transition-colors">
+                        <i class="fa-solid fa-cog"></i>
+                    </button>
+                </div>
+                
+                <div class="flex items-center space-x-3">
+                    <img src="https://storage.googleapis.com/uxpilot-auth.appspot.com/avatars/avatar-2.jpg" alt="User" class="w-8 h-8 rounded-full">
+                    <span class="text-sm font-medium text-gray-700">John Smith</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</header>
+
+<!-- Main Layout -->
+<div class="flex h-screen pt-20">
+    <!-- Sidebar -->
+    <aside id="sidebar" class="w-64 bg-white shadow-sm border-r border-gray-200 overflow-y-auto">
+        <div class="p-4">
+            <nav class="space-y-2">
+                <div class="pb-4">
+                    <h3 class="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-3">Monitoring</h3>
+                    <ul class="space-y-1">
+                        <li><a href="#" class="bg-fleet-blue text-white flex items-center space-x-3 px-3 py-2 rounded-lg"><i class="fa-solid fa-gauge-high w-4"></i><span>Live Tracking</span></a></li>
+                        <li><a href="#" class="text-gray-600 hover:bg-gray-100 flex items-center space-x-3 px-3 py-2 rounded-lg"><i class="fa-solid fa-stop w-4"></i><span>Stopped</span></a></li>
+                        <li><a href="#" class="text-gray-600 hover:bg-gray-100 flex items-center space-x-3 px-3 py-2 rounded-lg"><i class="fa-solid fa-pause w-4"></i><span>Idle</span></a></li>
+                        <li><a href="#" class="text-gray-600 hover:bg-gray-100 flex items-center space-x-3 px-3 py-2 rounded-lg"><i class="fa-solid fa-wifi-slash w-4"></i><span>No Connection</span></a></li>
+                    </ul>
+                </div>
+                
+                <div class="pb-4">
+                    <h3 class="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-3">Operations</h3>
+                    <ul class="space-y-1">
+                        <li><a href="#" class="text-gray-600 hover:bg-gray-100 flex items-center space-x-3 px-3 py-2 rounded-lg"><i class="fa-solid fa-route w-4"></i><span>Routes & Trips</span></a></li>
+                        <li><a href="#" class="text-gray-600 hover:bg-gray-100 flex items-center space-x-3 px-3 py-2 rounded-lg"><i class="fa-solid fa-truck w-4"></i><span>Vehicle Types</span></a></li>
+                        <li><a href="#" class="text-gray-600 hover:bg-gray-100 flex items-center space-x-3 px-3 py-2 rounded-lg"><i class="fa-solid fa-user w-4"></i><span>Drivers</span></a></li>
+                        <li><a href="#" class="text-gray-600 hover:bg-gray-100 flex items-center space-x-3 px-3 py-2 rounded-lg"><i class="fa-solid fa-wrench w-4"></i><span>Maintenance</span></a></li>
+                    </ul>
+                </div>
+                
+                <div class="pb-4">
+                    <h3 class="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-3">Analytics</h3>
+                    <ul class="space-y-1">
+                        <li><a href="#" class="text-gray-600 hover:bg-gray-100 flex items-center space-x-3 px-3 py-2 rounded-lg"><i class="fa-solid fa-chart-line w-4"></i><span>Performance</span></a></li>
+                        <li><a href="#" class="text-gray-600 hover:bg-gray-100 flex items-center space-x-3 px-3 py-2 rounded-lg"><i class="fa-solid fa-gas-pump w-4"></i><span>Fuel Usage</span></a></li>
+                        <li><a href="#" class="text-gray-600 hover:bg-gray-100 flex items-center space-x-3 px-3 py-2 rounded-lg"><i class="fa-solid fa-dollar-sign w-4"></i><span>Cost Analysis</span></a></li>
+                        <li><a href="#" class="text-gray-600 hover:bg-gray-100 flex items-center space-x-3 px-3 py-2 rounded-lg"><i class="fa-solid fa-file-alt w-4"></i><span>Reports</span></a></li>
+                    </ul>
+                </div>
+                
+                <div class="pb-4">
+                    <h3 class="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-3">System</h3>
+                    <ul class="space-y-1">
+                        <li><a href="#" class="text-gray-600 hover:bg-gray-100 flex items-center space-x-3 px-3 py-2 rounded-lg"><i class="fa-solid fa-bell w-4"></i><span>Notifications</span></a></li>
+                        <li><a href="#" class="text-gray-600 hover:bg-gray-100 flex items-center space-x-3 px-3 py-2 rounded-lg"><i class="fa-solid fa-list w-4"></i><span>Work List</span></a></li>
+                        <li><a href="#" class="text-gray-600 hover:bg-gray-100 flex items-center space-x-3 px-3 py-2 rounded-lg"><i class="fa-solid fa-users w-4"></i><span>Users</span></a></li>
+                        <li><a href="#" class="text-gray-600 hover:bg-gray-100 flex items-center space-x-3 px-3 py-2 rounded-lg"><i class="fa-solid fa-tools w-4"></i><span>Tools</span></a></li>
+                    </ul>
+                </div>
+            </nav>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main id="main-content" class="flex-1 overflow-y-auto">
+        <!-- Dashboard Header -->
+        <section id="dashboard-header" class="bg-white border-b border-gray-200 p-6">
+            <div class="flex items-center justify-between mb-4">
+                <div>
+                    <h2 class="text-2xl font-bold text-gray-900">Live Fleet Monitoring</h2>
+                    <p class="text-gray-600">Real-time tracking and performance analytics</p>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <select class="border border-gray-300 rounded-lg px-3 py-2 text-sm">
+                        <option>Last 24 hours</option>
+                        <option>Last 7 days</option>
+                        <option>Last 30 days</option>
+                    </select>
+                    <select class="border border-gray-300 rounded-lg px-3 py-2 text-sm">
+                        <option>All Zones</option>
+                        <option>Zone A</option>
+                        <option>Zone B</option>
+                    </select>
+                </div>
+            </div>
+        </section>
+
+        <!-- Key Metrics -->
+        <section id="key-metrics" class="p-6">
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                <div class="bg-white rounded-xl card-shadow p-6">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-sm font-medium text-gray-600">Moving Vehicles</p>
+                            <p class="text-3xl font-bold text-fleet-green mt-1">24</p>
+                            <p class="text-sm text-gray-500 mt-1">+12% from yesterday</p>
+                        </div>
+                        <div class="w-12 h-12 status-moving rounded-full flex items-center justify-center">
+                            <i class="fa-solid fa-truck text-white"></i>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="bg-white rounded-xl card-shadow p-6">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-sm font-medium text-gray-600">Stopped Vehicles</p>
+                            <p class="text-3xl font-bold text-fleet-red mt-1">8</p>
+                            <p class="text-sm text-gray-500 mt-1">-5% from yesterday</p>
+                        </div>
+                        <div class="w-12 h-12 status-stopped rounded-full flex items-center justify-center">
+                            <i class="fa-solid fa-stop text-white"></i>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="bg-white rounded-xl card-shadow p-6">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-sm font-medium text-gray-600">Idle Vehicles</p>
+                            <p class="text-3xl font-bold text-fleet-orange mt-1">6</p>
+                            <p class="text-sm text-gray-500 mt-1">+2 from yesterday</p>
+                        </div>
+                        <div class="w-12 h-12 status-idle rounded-full flex items-center justify-center">
+                            <i class="fa-solid fa-pause text-white"></i>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="bg-white rounded-xl card-shadow p-6">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-sm font-medium text-gray-600">Offline Vehicles</p>
+                            <p class="text-3xl font-bold text-gray-600 mt-1">3</p>
+                            <p class="text-sm text-gray-500 mt-1">Same as yesterday</p>
+                        </div>
+                        <div class="w-12 h-12 status-offline rounded-full flex items-center justify-center">
+                            <i class="fa-solid fa-wifi-slash text-white"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Live Map and Vehicle Status -->
+        <section id="live-tracking" class="p-6">
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
+                <div class="lg:col-span-2 bg-white rounded-xl card-shadow">
+                    <div class="p-6 border-b border-gray-200">
+                        <h3 class="text-lg font-semibold text-gray-900">Live Vehicle Tracking</h3>
+                        <p class="text-sm text-gray-600">Real-time positions with plate numbers</p>
+                    </div>
+                    <div class="p-6">
+                        <div class="map-container rounded-lg h-96 relative overflow-hidden">
+                            <img class="w-full h-full object-cover rounded-lg" src="https://storage.googleapis.com/uxpilot-auth.appspot.com/0dc3fdb474-79fe7b8dedddf1685c95.png" alt="Fleet tracking map interface showing vehicle locations with GPS markers, roads, and geographic zones in a clean modern dashboard style" />
+                            <div class="absolute top-4 left-4 bg-white rounded-lg shadow-lg p-3">
+                                <div class="flex items-center space-x-2 text-sm">
+                                    <div class="w-3 h-3 bg-fleet-green rounded-full"></div>
+                                    <span>Moving (24)</span>
+                                </div>
+                                <div class="flex items-center space-x-2 text-sm mt-2">
+                                    <div class="w-3 h-3 bg-fleet-red rounded-full"></div>
+                                    <span>Stopped (8)</span>
+                                </div>
+                                <div class="flex items-center space-x-2 text-sm mt-2">
+                                    <div class="w-3 h-3 bg-fleet-orange rounded-full"></div>
+                                    <span>Idle (6)</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="bg-white rounded-xl card-shadow">
+                    <div class="p-6 border-b border-gray-200">
+                        <h3 class="text-lg font-semibold text-gray-900">Vehicle Status</h3>
+                        <p class="text-sm text-gray-600">Live status overview</p>
+                    </div>
+                    <div class="p-6">
+                        <div class="space-y-4">
+                            <div class="flex items-center justify-between p-3 bg-green-50 rounded-lg">
+                                <div class="flex items-center space-x-3">
+                                    <div class="w-3 h-3 bg-fleet-green rounded-full"></div>
+                                    <div>
+                                        <p class="font-medium text-gray-900">TRK-001</p>
+                                        <p class="text-sm text-gray-600">Highway Route 1</p>
+                                    </div>
+                                </div>
+                                <span class="text-xs bg-green-100 text-green-800 px-2 py-1 rounded-full">Moving</span>
+                            </div>
+                            
+                            <div class="flex items-center justify-between p-3 bg-red-50 rounded-lg">
+                                <div class="flex items-center space-x-3">
+                                    <div class="w-3 h-3 bg-fleet-red rounded-full"></div>
+                                    <div>
+                                        <p class="font-medium text-gray-900">TRK-002</p>
+                                        <p class="text-sm text-gray-600">Depot A</p>
+                                    </div>
+                                </div>
+                                <span class="text-xs bg-red-100 text-red-800 px-2 py-1 rounded-full">Stopped</span>
+                            </div>
+                            
+                            <div class="flex items-center justify-between p-3 bg-yellow-50 rounded-lg">
+                                <div class="flex items-center space-x-3">
+                                    <div class="w-3 h-3 bg-fleet-orange rounded-full"></div>
+                                    <div>
+                                        <p class="font-medium text-gray-900">TRK-003</p>
+                                        <p class="text-sm text-gray-600">Loading Zone</p>
+                                    </div>
+                                </div>
+                                <span class="text-xs bg-yellow-100 text-yellow-800 px-2 py-1 rounded-full">Idle</span>
+                            </div>
+                            
+                            <div class="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+                                <div class="flex items-center space-x-3">
+                                    <div class="w-3 h-3 bg-gray-500 rounded-full"></div>
+                                    <div>
+                                        <p class="font-medium text-gray-900">TRK-004</p>
+                                        <p class="text-sm text-gray-600">Unknown Location</p>
+                                    </div>
+                                </div>
+                                <span class="text-xs bg-gray-100 text-gray-800 px-2 py-1 rounded-full">Offline</span>
+                            </div>
+                        </div>
+                        
+                        <button class="w-full mt-4 text-fleet-blue hover:bg-blue-50 py-2 px-4 rounded-lg transition-colors text-sm font-medium">
+                            View All Vehicles
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Performance Analytics -->
+        <section id="performance-analytics" class="p-6">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+                <div class="bg-white rounded-xl card-shadow">
+                    <div class="p-6 border-b border-gray-200">
+                        <h3 class="text-lg font-semibold text-gray-900">Daily Distance Covered</h3>
+                        <p class="text-sm text-gray-600">Kilometers per vehicle today</p>
+                    </div>
+                    <div class="p-6">
+                        <div id="distance-chart" class="h-64"></div>
+                    </div>
+                </div>
+                
+                <div class="bg-white rounded-xl card-shadow">
+                    <div class="p-6 border-b border-gray-200">
+                        <h3 class="text-lg font-semibold text-gray-900">Fuel Efficiency</h3>
+                        <p class="text-sm text-gray-600">L/100km consumption rate</p>
+                    </div>
+                    <div class="p-6">
+                        <div id="fuel-gauge" class="h-64"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Vehicle Details Table -->
+        <section id="vehicle-table" class="p-6">
+            <div class="bg-white rounded-xl card-shadow">
+                <div class="p-6 border-b border-gray-200">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <h3 class="text-lg font-semibold text-gray-900">Fleet Overview</h3>
+                            <p class="text-sm text-gray-600">Detailed vehicle information</p>
+                        </div>
+                        <div class="flex items-center space-x-2">
+                            <button class="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 transition-colors text-sm flex items-center space-x-2">
+                                <i class="fa-solid fa-file-excel"></i>
+                                <span>Export Excel</span>
+                            </button>
+                            <button class="bg-red-600 text-white px-4 py-2 rounded-lg hover:bg-red-700 transition-colors text-sm flex items-center space-x-2">
+                                <i class="fa-solid fa-file-pdf"></i>
+                                <span>Export PDF</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full">
+                        <thead class="bg-gray-50">
+                            <tr>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Vehicle</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Driver</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Location</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Distance (km)</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Fuel (%)</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Last Update</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody class="bg-white divide-y divide-gray-200">
+                            <tr>
+                                <td class="px-6 py-4 whitespace-nowrap">
+                                    <div class="flex items-center">
+                                        <div class="w-8 h-8 bg-fleet-blue rounded-full flex items-center justify-center mr-3">
+                                            <i class="fa-solid fa-truck text-white text-sm"></i>
+                                        </div>
+                                        <div>
+                                            <div class="text-sm font-medium text-gray-900">TRK-001</div>
+                                            <div class="text-sm text-gray-500">Volvo FH16</div>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap">
+                                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">Moving</span>
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">John Doe</td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">Highway Route 1</td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">245.8</td>
+                                <td class="px-6 py-4 whitespace-nowrap">
+                                    <div class="flex items-center">
+                                        <div class="w-16 bg-gray-200 rounded-full h-2 mr-2">
+                                            <div class="bg-green-600 h-2 rounded-full" style="width: 75%"></div>
+                                        </div>
+                                        <span class="text-sm text-gray-900">75%</span>
+                                    </div>
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">2 mins ago</td>
+                                <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                                    <button class="text-fleet-blue hover:text-blue-900">Track</button>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td class="px-6 py-4 whitespace-nowrap">
+                                    <div class="flex items-center">
+                                        <div class="w-8 h-8 bg-fleet-blue rounded-full flex items-center justify-center mr-3">
+                                            <i class="fa-solid fa-truck text-white text-sm"></i>
+                                        </div>
+                                        <div>
+                                            <div class="text-sm font-medium text-gray-900">TRK-002</div>
+                                            <div class="text-sm text-gray-500">Mercedes Actros</div>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap">
+                                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-800">Stopped</span>
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">Jane Smith</td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">Depot A</td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">189.2</td>
+                                <td class="px-6 py-4 whitespace-nowrap">
+                                    <div class="flex items-center">
+                                        <div class="w-16 bg-gray-200 rounded-full h-2 mr-2">
+                                            <div class="bg-yellow-600 h-2 rounded-full" style="width: 45%"></div>
+                                        </div>
+                                        <span class="text-sm text-gray-900">45%</span>
+                                    </div>
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">5 mins ago</td>
+                                <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                                    <button class="text-fleet-blue hover:text-blue-900">Track</button>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td class="px-6 py-4 whitespace-nowrap">
+                                    <div class="flex items-center">
+                                        <div class="w-8 h-8 bg-fleet-blue rounded-full flex items-center justify-center mr-3">
+                                            <i class="fa-solid fa-truck text-white text-sm"></i>
+                                        </div>
+                                        <div>
+                                            <div class="text-sm font-medium text-gray-900">TRK-003</div>
+                                            <div class="text-sm text-gray-500">Scania R500</div>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap">
+                                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800">Idle</span>
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">Mike Johnson</td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">Loading Zone B</td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">312.5</td>
+                                <td class="px-6 py-4 whitespace-nowrap">
+                                    <div class="flex items-center">
+                                        <div class="w-16 bg-gray-200 rounded-full h-2 mr-2">
+                                            <div class="bg-green-600 h-2 rounded-full" style="width: 88%"></div>
+                                        </div>
+                                        <span class="text-sm text-gray-900">88%</span>
+                                    </div>
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">1 min ago</td>
+                                <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                                    <button class="text-fleet-blue hover:text-blue-900">Track</button>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- Maintenance Alerts -->
+        <section id="maintenance-alerts" class="p-6">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+                <div class="bg-white rounded-xl card-shadow">
+                    <div class="p-6 border-b border-gray-200">
+                        <h3 class="text-lg font-semibold text-gray-900">Maintenance Alerts</h3>
+                        <p class="text-sm text-gray-600">Upcoming service schedules</p>
+                    </div>
+                    <div class="p-6">
+                        <div class="space-y-4">
+                            <div class="flex items-center justify-between p-4 bg-red-50 border border-red-200 rounded-lg">
+                                <div class="flex items-center space-x-3">
+                                    <i class="fa-solid fa-exclamation-triangle text-red-600"></i>
+                                    <div>
+                                        <p class="font-medium text-gray-900">TRK-001 - Oil Change</p>
+                                        <p class="text-sm text-gray-600">Due in 2 days</p>
+                                    </div>
+                                </div>
+                                <span class="text-xs bg-red-100 text-red-800 px-2 py-1 rounded-full">Urgent</span>
+                            </div>
+                            
+                            <div class="flex items-center justify-between p-4 bg-yellow-50 border border-yellow-200 rounded-lg">
+                                <div class="flex items-center space-x-3">
+                                    <i class="fa-solid fa-clock text-yellow-600"></i>
+                                    <div>
+                                        <p class="font-medium text-gray-900">TRK-002 - Tire Check</p>
+                                        <p class="text-sm text-gray-600">Due in 5 days</p>
+                                    </div>
+                                </div>
+                                <span class="text-xs bg-yellow-100 text-yellow-800 px-2 py-1 rounded-full">Scheduled</span>
+                            </div>
+                            
+                            <div class="flex items-center justify-between p-4 bg-blue-50 border border-blue-200 rounded-lg">
+                                <div class="flex items-center space-x-3">
+                                    <i class="fa-solid fa-info-circle text-blue-600"></i>
+                                    <div>
+                                        <p class="font-medium text-gray-900">TRK-003 - Brake Service</p>
+                                        <p class="text-sm text-gray-600">Due in 10 days</p>
+                                    </div>
+                                </div>
+                                <span class="text-xs bg-blue-100 text-blue-800 px-2 py-1 rounded-full">Upcoming</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="bg-white rounded-xl card-shadow">
+                    <div class="p-6 border-b border-gray-200">
+                        <h3 class="text-lg font-semibold text-gray-900">Cost Analysis</h3>
+                        <p class="text-sm text-gray-600">Monthly operational costs</p>
+                    </div>
+                    <div class="p-6">
+                        <div id="cost-chart" class="h-64"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Recent Activity -->
+        <section id="recent-activity" class="p-6">
+            <div class="bg-white rounded-xl card-shadow">
+                <div class="p-6 border-b border-gray-200">
+                    <h3 class="text-lg font-semibold text-gray-900">Recent Activity</h3>
+                    <p class="text-sm text-gray-600">Latest fleet events and notifications</p>
+                </div>
+                <div class="p-6">
+                    <div class="space-y-4">
+                        <div class="flex items-start space-x-4">
+                            <div class="w-8 h-8 bg-green-100 rounded-full flex items-center justify-center">
+                                <i class="fa-solid fa-play text-green-600 text-sm"></i>
+                            </div>
+                            <div class="flex-1">
+                                <p class="text-sm font-medium text-gray-900">TRK-001 started journey</p>
+                                <p class="text-xs text-gray-500">From Depot A to Customer Location - 5 minutes ago</p>
+                            </div>
+                        </div>
+                        
+                        <div class="flex items-start space-x-4">
+                            <div class="w-8 h-8 bg-red-100 rounded-full flex items-center justify-center">
+                                <i class="fa-solid fa-exclamation text-red-600 text-sm"></i>
+                            </div>
+                            <div class="flex-1">
+                                <p class="text-sm font-medium text-gray-900">Speed limit exceeded</p>
+                                <p class="text-xs text-gray-500">TRK-002 on Highway Route 2 - 12 minutes ago</p>
+                            </div>
+                        </div>
+                        
+                        <div class="flex items-start space-x-4">
+                            <div class="w-8 h-8 bg-blue-100 rounded-full flex items-center justify-center">
+                                <i class="fa-solid fa-wrench text-blue-600 text-sm"></i>
+                            </div>
+                            <div class="flex-1">
+                                <p class="text-sm font-medium text-gray-900">Maintenance scheduled</p>
+                                <p class="text-xs text-gray-500">TRK-003 oil change appointment - 18 minutes ago</p>
+                            </div>
+                        </div>
+                        
+                        <div class="flex items-start space-x-4">
+                            <div class="w-8 h-8 bg-yellow-100 rounded-full flex items-center justify-center">
+                                <i class="fa-solid fa-gas-pump text-yellow-600 text-sm"></i>
+                            </div>
+                            <div class="flex-1">
+                                <p class="text-sm font-medium text-gray-900">Fuel level low</p>
+                                <p class="text-xs text-gray-500">TRK-002 fuel at 15% capacity - 25 minutes ago</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+</div>
+
+<!-- Footer -->
+<footer id="footer" class="bg-white border-t border-gray-200 py-4">
+    <div class="max-w-full px-6">
+        <div class="flex items-center justify-between">
+            <p class="text-sm text-gray-500">Copyright © 2025 Fleet Tracking Dashboard. All rights reserved.</p>
+            <div class="flex items-center space-x-4 text-sm text-gray-500">
+                <span>Last updated: 2 minutes ago</span>
+                <div class="flex items-center space-x-2">
+                    <div class="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
+                    <span>System Online</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</footer>
+
+<script>
+// Distance Chart
+Highcharts.chart('distance-chart', {
+    chart: {
+        type: 'column',
+        backgroundColor: 'transparent'
+    },
+    credits: { enabled: false },
+    title: { text: null },
+    xAxis: {
+        categories: ['TRK-001', 'TRK-002', 'TRK-003', 'TRK-004', 'TRK-005'],
+        gridLineWidth: 0
+    },
+    yAxis: {
+        title: { text: 'Distance (km)' },
+        gridLineColor: '#f3f4f6'
+    },
+    series: [{
+        name: 'Distance Today',
+        data: [245, 189, 312, 156, 278],
+        color: '#3b82f6',
+        showInLegend: false
+    }],
+    plotOptions: {
+        column: {
+            borderRadius: 4,
+            pointPadding: 0.2
+        }
+    }
+});
+
+// Fuel Efficiency Gauge
+Highcharts.chart('fuel-gauge', {
+    chart: {
+        type: 'solidgauge',
+        backgroundColor: 'transparent'
+    },
+    credits: { enabled: false },
+    title: { text: null },
+    pane: {
+        center: ['50%', '85%'],
+        size: '140%',
+        startAngle: -90,
+        endAngle: 90,
+        background: {
+            backgroundColor: '#f3f4f6',
+            innerRadius: '60%',
+            outerRadius: '100%',
+            shape: 'arc'
+        }
+    },
+    yAxis: {
+        min: 0,
+        max: 20,
+        stops: [
+            [0.1, '#10b981'],
+            [0.5, '#f59e0b'],
+            [0.9, '#ef4444']
+        ],
+        lineWidth: 0,
+        tickWidth: 0,
+        minorTickInterval: null,
+        tickAmount: 2,
+        labels: {
+            y: 16
+        }
+    },
+    plotOptions: {
+        solidgauge: {
+            dataLabels: {
+                y: 5,
+                borderWidth: 0,
+                useHTML: true
+            }
+        }
+    },
+    series: [{
+        name: 'Fuel Efficiency',
+        data: [8.5],
+        dataLabels: {
+            format: '<div style="text-align:center"><span style="font-size:25px;color:#374151">{y}</span><br/><span style="font-size:12px;color:#6b7280">L/100km</span></div>'
+        }
+    }]
+});
+
+// Cost Analysis Chart
+Highcharts.chart('cost-chart', {
+    chart: {
+        type: 'area',
+        backgroundColor: 'transparent'
+    },
+    credits: { enabled: false },
+    title: { text: null },
+    xAxis: {
+        categories: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'],
+        gridLineWidth: 0
+    },
+    yAxis: {
+        title: { text: 'Cost ($)' },
+        gridLineColor: '#f3f4f6'
+    },
+    series: [{
+        name: 'Fuel Cost',
+        data: [12000, 13500, 11800, 14200, 13900, 15100],
+        color: '#3b82f6',
+        fillOpacity: 0.3
+    }, {
+        name: 'Maintenance Cost',
+        data: [3000, 2800, 3500, 2900, 3200, 2700],
+        color: '#10b981',
+        fillOpacity: 0.3
+    }],
+    plotOptions: {
+        area: {
+            marker: {
+                enabled: false,
+                states: {
+                    hover: {
+                        enabled: true
+                    }
+                }
+            }
+        }
+    }
+});
+</script>
+
+</body>
+</html>
